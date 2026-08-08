@@ -1,2 +1,2 @@
 # minide
-Mini idde
+Mini ide
