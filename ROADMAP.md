@@ -418,10 +418,11 @@ el primer trabajo de E2 es confirmar que son realistas y ajustarlos con datos.
 
 ## 11. Estado actual
 
-Repo sin código: `README.md`, licencia GPL-3.0, `.gitignore` de Java. Sin toolchain
-instalado en la máquina de desarrollo.
+Repo sin código: `README.md`, licencia GPL-3.0, `.gitignore` de Java. Toolchain ya instalado
+en la máquina de desarrollo: **OpenJDK 25.0.3** y **Maven 3.9.12** (E0-1 ✅).
 
-**Próximo paso concreto:** E0 — instalar JDK 25 LTS + Maven y llegar a `minide open <dir>`.
+**Próximo paso concreto:** E0-2 — esqueleto Maven multi-módulo (`core`/`ui`/`app`) con
+JUnit 5, camino a `minide open <dir>`.
 Las tareas están desglosadas en [`docs/milestones/e0-esqueleto.md`](docs/milestones/e0-esqueleto.md).
 
 ---

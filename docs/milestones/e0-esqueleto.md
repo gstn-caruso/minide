@@ -53,9 +53,9 @@ Cada una es una issue.
 
 ### Fundaciones
 
-- [ ] **E0-1 · Instalar toolchain y documentarlo.** JDK 25 LTS + Maven en la máquina de
-      desarrollo, y un `CONTRIBUTING.md` con los pasos exactos. *(no hay JDK ni Maven
-      instalados hoy)*
+- [x] **E0-1 · Instalar toolchain y documentarlo.** ✅ OpenJDK **25.0.3** y Maven **3.9.12**
+      instalados. Queda pendiente el `CONTRIBUTING.md` con los pasos exactos, que se escribe
+      junto con E0-2.
 - [ ] **E0-2 · Esqueleto Maven multi-módulo.** Parent + `core`/`ui`/`app`, Java 25, JUnit 5
       como única dependencia de test, `mvn verify` verde con un test trivial.
 - [ ] **E0-3 · CI en GitHub Actions.** `mvn verify` en push y en PR. El PR no se mergea sin
