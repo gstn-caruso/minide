@@ -1,75 +1,100 @@
 # Roadmap de minide
 
-> Estado: borrador inicial · 2026-08-07 · branch `docs/roadmap`
-> Este documento define **qué construimos y en qué orden**. Las decisiones de arquitectura
-> que lo sostienen viven en [`docs/adr/`](docs/adr/README.md).
+> Estado: borrador v2 · 2026-08-07 · branch `docs/roadmap`
+> Decisiones de arquitectura: [`docs/adr/`](docs/adr/README.md) · Detalle ejecutable de los
+> primeros experimentos: [`docs/milestones/`](docs/milestones/README.md)
 
 ---
 
 ## 1. Qué es minide
 
-**Un IDE para _leer_ código —de cualquier lenguaje— pensado para dos lectores a la vez: una persona y un agente.**
+**Un IDE de escritorio, para cualquier lenguaje, adaptado a los tiempos que corren: pensado
+desde el arranque para dos lectores a la vez, una persona y un agente.**
 
-La mayoría de los IDEs tratan la comprensión de código como el paso previo a escribirlo.
-minide invierte la prioridad: navegar, entender y anotar es el producto; editar y
-refactorizar es la consecuencia. Y como el índice que hace posible la navegación es el
-mismo que necesita un agente tipo Claude Code para no leer el repo entero, ese índice se
-expone como superficie pública de primera clase, no como detalle interno.
+Es un editor de texto de verdad, pero con seriedad de IDE — más cerca de IntelliJ que de
+VSCode. Esa diferencia es concreta y no es cosmética:
 
-De ahí salen las tres apuestas del proyecto:
+| | Enfoque "editor + plugins" | minide (enfoque IDE) |
+|---|---|---|
+| Modelo del código | Cada plugin arma el suyo | **Uno solo**, compartido por navegación, refactors y agentes |
+| Precisión | Implícita, no se sabe de dónde sale | **Declarada** en cada respuesta (`exact`/`syntactic`/`textual`) |
+| Refactors | Buscar y reemplazar con suerte | **Garantizados o marcados como inseguros**, nunca a ciegas |
+| Configuración | Infinita, cada uno arma su IDE | **Convenciones fuertes**, poca perilla |
+| Agentes | Un plugin más, encima | **Consumidor de primera clase** del mismo núcleo |
 
-1. **Cualquier lenguaje, desde el día uno.** El soporte base es sintáctico y universal
-   (tree-sitter); la precisión semántica se suma por lenguaje vía LSP cuando hay servidor
-   disponible. Ver [ADR-0003](docs/adr/0003-lenguajes-tree-sitter-mas-lsp.md).
-2. **El índice es API pública.** MCP, RPC local y un formato en disco documentado. Un
-   agente puede preguntar "quién llama a `X`" en vez de leer 40 archivos.
-   Ver [ADR-0006](docs/adr/0006-superficie-para-agentes.md).
-3. **Anotaciones locales que sobreviven al código.** Notas ancladas a rangos, que se
-   re-resuelven cuando el código se mueve, y que el agente también puede leer.
-   Ver [ADR-0007](docs/adr/0007-anotaciones-locales.md).
+Lo que "adaptado a los tiempos que corren" quiere decir en la práctica: el índice que hace
+posible la navegación es el mismo que un agente tipo Claude Code necesita para no leer el
+repo entero, así que se expone como API pública —MCP, RPC local y formato en disco
+documentado— en vez de quedar como detalle interno.
+
+Y el orden de las prioridades: **leer, navegar y anotar primero; editar y refactorizar
+después.** No porque editar no importe, sino porque un IDE que entiende el código es la
+condición para que editar y refactorizar sean buenos.
 
 ---
 
-## 2. Principios
+## 2. Cómo leer este roadmap
+
+minide es un **proyecto de exploración**, no un producto con fecha. No hay v1 ni
+compromisos de entrega: hay hipótesis que queremos probar, y cada una se prueba
+construyendo lo mínimo que permita falsarla.
+
+Por eso cada etapa está escrita como un **experimento**, con cuatro partes:
+
+- **Hipótesis** — la apuesta, en una frase, formulada de manera que pueda ser falsa.
+- **Cómo sabemos que es falsa** — la señal concreta que nos haría abandonar o cambiar el
+  rumbo. Sin esto, no es un experimento: es una lista de deseos.
+- **Qué construimos** — lo mínimo necesario para tener la respuesta.
+- **Ship** — qué se puede hacer con minide al terminar. Todo experimento deja algo usable;
+  ninguno es "infraestructura" pura.
+
+**Un experimento puede fallar, y eso es un resultado, no un fracaso.** Si E2 muestra que la
+navegación sintáctica es demasiado imprecisa, el proyecto cambia de forma con información
+que hoy no tenemos. El orden E0→E8 es el orden en que las hipótesis se vuelven respondibles,
+no un cronograma.
+
+---
+
+## 3. Principios
 
 - **Aburrido a propósito.** Java LTS, sin frameworks, sin magia. Si se puede escribir en
   casa en un día, se escribe en casa. ([ADR-0002](docs/adr/0002-java-lts-sin-frameworks.md))
 - **Lo más simple que pueda funcionar.** Nada de código para futuros hipotéticos. Tres
   líneas parecidas antes que una abstracción prematura.
-- **Cada hito entrega algo usable.** No hay fases de "infraestructura" que no se puedan
-  probar. Si un hito no cambia lo que una persona puede hacer con minide, está mal cortado.
-- **Honestidad sobre la precisión.** Toda respuesta del índice dice de dónde viene:
-  semántica, sintáctica o textual. Un agente que no sabe cuánto confiar en una respuesta
-  toma peores decisiones que uno que sabe que la respuesta es aproximada.
+- **Convenciones sobre configuración.** Cada opción que se agrega es una decisión que le
+  pasamos al usuario porque nosotros no la quisimos tomar.
+- **Honestidad sobre la precisión.** Toda respuesta dice de dónde viene. Un agente que no
+  sabe cuánto confiar en una respuesta toma peores decisiones que uno que sabe que la
+  respuesta es aproximada.
+- **Cada experimento deja algo usable.** Si una etapa no cambia lo que se puede hacer con
+  minide, está mal cortada.
 - **TDD y Tidy First.** Todo cambio de comportamiento entra por un test que falla primero;
   la limpieza estructural va en commits separados.
 
 ---
 
-## 3. No-goals (explícitos, y por ahora)
-
-Lo que minide **no** va a hacer, para que el alcance no se derrame:
+## 4. No-goals (explícitos, y por ahora)
 
 | No-goal | Por qué |
 |---|---|
-| **Integración con git o cualquier VCS** | Decisión explícita del proyecto. Hay herramientas excelentes y el costo de hacerlo bien es enorme. Ver [ADR-0008](docs/adr/0008-sin-integracion-vcs.md). |
+| **Integración con git o cualquier VCS** | Decisión explícita del proyecto. Ver [ADR-0008](docs/adr/0008-sin-integracion-vcs.md). |
 | **Compilar, correr o debuggear** | minide no ejecuta el código del usuario. Sin build system, sin run configurations, sin debugger. |
 | **Escribir un compilador o type-checker propio** | La semántica precisa se delega a los language servers que ya existen. |
-| **Sistema de plugins / marketplace** | No hasta que el núcleo esté estable. Un API de extensión temprano congela decisiones que todavía no tomamos. |
+| **Sistema de plugins / marketplace** | No hasta que el núcleo esté estable. Un API de extensión temprano congela decisiones que todavía no tomamos. Es además la diferencia deliberada con el modelo VSCode. |
 | **Desarrollo remoto, colaboración en vivo, terminal integrada** | Fuera del foco. |
-| **Ser un editor cómodo para escribir código nuevo** | Se edita para refactorizar y para anotar, no para tipear features enteras. |
 
-Que algo esté acá no significa "nunca": significa **no antes de M7**, y solo si el núcleo
-lo pide.
+**Editar sí es un goal.** minide es un editor de texto de verdad: se escribe código en él.
+Lo que no es un goal es que la experiencia de edición esté buena *antes* de que la de
+lectura lo esté — el editor serio es E8, y la decisión de adelantarlo está abierta (§7).
 
 ---
 
-## 4. Arquitectura en una imagen
+## 5. Arquitectura en una imagen
 
 ```mermaid
 flowchart TB
     subgraph consumidores["Consumidores"]
-        UI["UI Swing<br/>(navegar, anotar, refactorizar)"]
+        UI["UI Swing<br/>(leer, anotar, editar, refactorizar)"]
         AG["Agentes<br/>(Claude Code vía MCP)"]
         CLI["CLI / scripts<br/>(JSON)"]
     end
@@ -81,8 +106,9 @@ flowchart TB
 
     subgraph nucleo["Núcleo headless"]
         Q["Motor de consultas<br/>(escalera de precisión)"]
+        CM["Comprensión<br/>(jerarquías, grafos)"]
         RF["Motor de refactors<br/>(ADR-0009)"]
-        AN["Anotaciones<br/>(ADR-0007)"]
+        AN["Anotaciones y recorridos<br/>(ADR-0007)"]
         IDX["Índice en disco<br/>(ADR-0005)"]
     end
 
@@ -96,221 +122,261 @@ flowchart TB
     UI --> Q
     AG --> MCP --> Q
     CLI --> RPC --> Q
+    CM --> Q
+    RF --> Q
     Q --> IDX
     Q --> LSP
-    RF --> Q
     AN --> IDX
     IDX --> TS
     TS --> FS
     LSP --> FS
 ```
 
-La regla que ordena todo: **el núcleo no conoce a la UI**. La UI es un consumidor más del
+La regla que ordena todo: **el núcleo no conoce a la UI.** La UI es un consumidor más del
 mismo motor de consultas que consume un agente. Si algo se puede hacer en la UI pero no por
 RPC, es un bug de diseño. ([ADR-0010](docs/adr/0010-ui-swing.md))
 
 ---
 
-## 5. Hitos
+## 6. Experimentos
 
-Cada hito declara **qué se puede hacer al terminarlo** (el "ship"), su alcance, sus
-criterios de aceptación verificables y sus riesgos. No hay estimaciones en semanas: el
-orden importa, la fecha no.
+### E0 · Esqueleto que camina
 
-### M0 · Esqueleto que camina
+> **Hipótesis:** se puede construir esto en Java plano sin dependencias de runtime sin que
+> el costo de la infraestructura in-house se coma el proyecto.
+>
+> **Cómo sabemos que es falsa:** llegar a "abrir una carpeta y ver un archivo" cuesta más de
+> unos pocos días, o el esqueleto ya necesita algo que no queremos escribir.
 
-**Ship:** `minide open <dir>` abre una ventana con el árbol de archivos del proyecto y
-muestra el contenido de un archivo en texto plano.
+**Qué construimos:** toolchain (JDK 25 LTS + Maven), esqueleto multi-módulo, CI, modelo de
+workspace mínimo, ventana Swing con árbol y visor de texto plano, sistema visual base
+(tema claro/oscuro, tipografía, escala HiDPI).
 
-- Toolchain: JDK 25 LTS + Maven multi-módulo (`core`, `lang`, `index`, `rpc`, `ui`, `cli`).
-  *Nota: no hay JDK ni Maven instalados en la máquina — instalarlos es parte de este hito.*
-- JUnit 5 como única dependencia de test; CI en GitHub Actions corriendo `mvn verify`.
-- Modelo de workspace mínimo: abrir un directorio, listar archivos, leer contenido.
-- Ventana Swing: árbol a la izquierda, visor de texto a la derecha.
+**Ship:** `minide open <dir>` abre una ventana con el árbol del proyecto y muestra un
+archivo.
 
-**Aceptación**
-- [ ] CI verde en push y en PR.
-- [ ] `mvn verify` corre la suite completa en menos de 30 s.
-- [ ] Abrir un repo de ~10k archivos y navegar el árbol sin bloquear la UI.
-- [ ] Cero dependencias runtime fuera del JDK.
+**Aceptación:** CI verde en push y PR · `mvn verify` < 30 s · abrir un repo de ~10k archivos
+sin bloquear la UI · cero dependencias de runtime.
 
-**Riesgo:** ninguno significativo. Es el hito que fija la disciplina de build y test.
+📄 **[Detalle ejecutable →](docs/milestones/e0-esqueleto.md)**
 
 ---
 
-### M1 · Capa sintáctica (tree-sitter)
+### E1 · Sintaxis universal
 
-**Ship:** el visor colorea sintaxis y muestra el outline (estructura) de un archivo, para
-cualquier lenguaje que tenga grammar.
+> **Hipótesis:** con tree-sitter, agregar un lenguaje nuevo cuesta horas y **cero código
+> Java** — solo la grammar y sus queries `.scm`.
+>
+> **Cómo sabemos que es falsa:** algún lenguaje del set inicial requiere código Java
+> específico, el reparseo incremental no entra en presupuesto, o empaquetar las nativas para
+> cuatro plataformas resulta impracticable.
 
-- Binding in-house a la C API de tree-sitter con la **FFM API** del JDK — sin JNI, sin
-  bindings de terceros. ([ADR-0004](docs/adr/0004-tree-sitter-via-ffm.md))
-- Carga de grammars compiladas y su versionado; registro de lenguajes por extensión.
-- Ejecución de queries `.scm`: `highlights` (color), `locals` (scopes), `folds` (plegado).
-- Parseo incremental: al editar, reparsear solo lo que cambió.
+**Qué construimos:** binding in-house a tree-sitter vía FFM
+([ADR-0004](docs/adr/0004-tree-sitter-via-ffm.md)), registro de lenguajes, ejecución de
+queries `highlights`/`locals`/`folds`, parseo incremental, empaquetado de nativas por
+plataforma.
 
-**Aceptación**
-- [ ] 5 lenguajes soportados end-to-end (propuesta: Java, Python, JavaScript/TypeScript, Go, Markdown).
-- [ ] Reparseo incremental de un archivo de 5.000 líneas en < 10 ms (p95, medido).
-- [ ] Agregar un lenguaje nuevo = agregar la grammar y sus `.scm`, **cero código Java**.
-- [ ] Tests de caracterización: para cada lenguaje, un archivo fixture y su árbol esperado.
+**Ship:** el visor colorea sintaxis y muestra el outline de un archivo, en cualquier
+lenguaje con grammar.
 
-**Riesgo:** la FFM API y la distribución de binarios nativos por plataforma
-(Linux/macOS/Windows × arquitectura). Mitigación: resolver el empaquetado en este hito, no
-en M7, y tener un fallback textual si la grammar no carga.
+**Aceptación:** 5 lenguajes end-to-end (Java, Python, TypeScript, Go, Markdown) · reparseo
+de 5.000 líneas < 10 ms p95 · agregar un lenguaje sin escribir Java · tests de
+caracterización por lenguaje.
 
----
-
-### M2 · Índice y navegación
-
-**Ship:** *minide ya es útil.* Go to definition, find references, búsqueda de símbolos y
-"search everywhere" sobre todo el proyecto — sin LSP, funcionando en cualquier lenguaje con
-grammar.
-
-- Extracción de definiciones y referencias con queries `tags.scm` + `locals.scm`.
-- **Escalera de precisión**: cada resultado se etiqueta `exact` / `syntactic` / `textual`.
-  En M2 solo hay `syntactic` y `textual`; la UI y la API ya lo muestran.
-- Formato de índice propio en disco, versionado y documentado ([ADR-0005](docs/adr/0005-formato-de-indice.md)).
-- Indexado incremental: file watcher (`WatchService`) → reindexar solo lo tocado.
-- Persistencia: cerrar y abrir minide no reindexa desde cero.
-
-**Aceptación**
-- [ ] Índice en frío de un repo de ~1M LOC en < 60 s en un laptop (medido, con benchmark en CI).
-- [ ] `find references` p95 < 50 ms sobre índice tibio.
-- [ ] Editar un archivo actualiza el índice en < 200 ms.
-- [ ] Reiniciar minide y responder consultas sin reindexar (validación por hash de contenido).
-- [ ] Corpus de repos reales como fixtures de test, no proyectos de juguete.
-
-**Riesgo:** el mayor del proyecto. La navegación sintáctica sin resolución de tipos es
-aproximada (sobre todo con overloads, herencia y dispatch dinámico). Mitigación: la
-escalera de precisión convierte esa limitación en información explícita en vez de en una
-mentira, y M5 la corrige donde hay LSP.
+📄 **[Detalle ejecutable →](docs/milestones/e1-sintaxis.md)**
 
 ---
 
-### M3 · Superficie para agentes
+### E2 · Índice y navegación
 
-**Ship:** Claude Code se conecta a minide por MCP y contesta "¿quién llama a `X`?" sin leer
-el repo.
+> **Hipótesis:** la navegación **sin tipos** —solo sintaxis y scopes léxicos— es lo bastante
+> precisa como para que valga la pena usarla todos los días.
+>
+> **Cómo sabemos que es falsa:** sobre un corpus de repos reales, la tasa de falsos
+> positivos de `find references` hace que haya que verificar a mano casi siempre. Si eso
+> pasa, la apuesta "cualquier lenguaje" se cae y hay que rebalancear todo hacia LSP.
 
-- Núcleo JSON-RPC 2.0 propio, compartido por las tres superficies ([ADR-0006](docs/adr/0006-superficie-para-agentes.md)).
-- Servidor **MCP** (stdio) con las herramientas del núcleo: `search_symbols`,
-  `find_references`, `goto_definition`, `outline_file`, `read_range`, `list_annotations`.
-- **RPC local** (HTTP/JSON-RPC en loopback) para clientes múltiples.
-- **CLI** con salida JSON: `minide refs Foo --json`.
-- **Formato en disco documentado**: `docs/index-format.md` con garantías de
-  compatibilidad, para que cualquiera lo lea sin proceso corriendo.
+**Este es el experimento central del proyecto.** Todo lo demás se apoya en su resultado.
 
-**Aceptación**
-- [ ] Un agente resuelve tres tareas de comprensión de código con minide usando
-      menos tokens que leyendo archivos — medido y documentado como benchmark reproducible.
-- [ ] Las tres superficies (MCP, RPC, CLI) comparten el mismo código de consulta: cero
-      lógica duplicada (verificado por test).
-- [ ] Toda respuesta incluye su nivel de precisión.
-- [ ] El formato en disco tiene versión y test de compatibilidad hacia atrás.
+**Qué construimos:** extracción de símbolos con `tags.scm` + `locals.scm`, índice propio en
+disco ([ADR-0005](docs/adr/0005-formato-de-indice.md)), indexado incremental con file
+watcher, búsqueda full-text indexada, y el motor de consultas con la escalera de precisión.
 
-**Riesgo:** diseñar herramientas MCP que un modelo use mal (demasiado granulares, o que
-devuelvan demasiado). Mitigación: el benchmark de la aceptación es el juez, no la intuición.
+**Ship:** *minide ya sirve.* Go to definition, find references, búsqueda de símbolos, search
+everywhere y búsqueda full-text sobre todo el proyecto — en cualquier lenguaje con grammar,
+sin LSP.
 
----
+**Aceptación:** índice en frío de ~1M LOC < 60 s · `find references` p95 < 50 ms · edición
+reindexada < 200 ms · reiniciar sin reindexar · **tasa de precisión medida y publicada sobre
+corpus real** (este es el número que responde la hipótesis).
 
-### M4 · Anotaciones locales
-
-**Ship:** anotar cualquier rango de código con una nota, verla en el margen, buscarla, y que
-sobreviva a que el código se mueva o se reformatee. El agente también las lee.
-
-- Almacenamiento fuera del código fuente, en `.minide/` ([ADR-0007](docs/adr/0007-anotaciones-locales.md)).
-- **Anclaje en cascada**: rango exacto → path de símbolo vía índice → fingerprint del texto
-  → huérfana (y se le avisa a la persona, nunca se descarta en silencio).
-- Anotaciones a nivel de rango, de símbolo y de archivo. Búsqueda y filtrado por tag.
-- Expuestas por MCP como recursos: el agente ve lo que la persona anotó.
-
-**Aceptación**
-- [ ] Corpus de prueba: N archivos anotados + M transformaciones (reformateo, mover
-      función, renombrar, insertar arriba) con tasa de re-anclaje correcto medida y publicada.
-- [ ] Una anotación nunca se pierde en silencio: o se re-ancla, o aparece como huérfana.
-- [ ] Las anotaciones se pueden exportar/importar como texto legible.
-
-**Riesgo:** el re-anclaje es un problema difícil sin solución perfecta. Mitigación: medirlo
-en vez de prometerlo, y hacer que el estado "huérfana" sea de primera clase.
+📄 **[Detalle ejecutable →](docs/milestones/e2-indice.md)**
 
 ---
 
-### M5 · Capa semántica (LSP)
+### E3 · Comprensión
 
-**Ship:** en los lenguajes con language server, las respuestas suben de `syntactic` a
-`exact`: goto definition precisa, referencias reales, hover con tipos, diagnósticos.
+> **Hipótesis:** las vistas de segundo orden —quién llama a quién, qué depende de qué, qué
+> se rompe si toco esto— construidas sobre un índice **aproximado** siguen siendo útiles
+> para entender un repo ajeno.
+>
+> **Cómo sabemos que es falsa:** a escala real los grafos son ruido ilegible, o el error
+> acumulado de la precisión `syntactic` los vuelve engañosos a dos o tres saltos de
+> distancia.
 
-- Cliente **LSP in-house** (JSON-RPC 2.0 sobre stdio, sobre el mismo núcleo de M3).
-- Ciclo de vida de servidores: descubrimiento, arranque perezoso, reinicio, crash isolation.
-- Fusión con la capa sintáctica: el LSP **mejora** la respuesta, nunca es requisito. Si el
-  servidor no está o se cae, minide sigue funcionando con precisión `syntactic`.
-- Sincronización de documentos y diagnósticos en la UI.
+Es la razón de ser del producto: leer código no es abrir archivos, es entender cómo se
+relacionan. Un IDE que solo hace goto-definition es un editor con índice.
 
-**Aceptación**
-- [ ] 3 servidores integrados (propuesta: `jdtls`, `pyright`, `gopls`).
-- [ ] Comparación medida de precisión LSP vs. sintáctica sobre el corpus de M2
-      (falsos positivos y negativos de `find references`).
-- [ ] Matar el language server no rompe la navegación: degrada a `syntactic`.
-- [ ] El arranque de minide no espera a ningún servidor.
+**Qué construimos:** jerarquía de llamadas (callers/callees, navegable a N niveles),
+jerarquía de tipos donde el lenguaje la tenga, grafo de dependencias entre archivos y
+módulos, consulta de alcance ("si cambio esto, qué queda adentro del radio"), y vistas de
+archivo ("a quién uso / quién me usa").
 
-**Riesgo:** los language servers son pesados, lentos de arrancar y de calidad muy despareja.
-Mitigación: la arquitectura ya asume que son opcionales, así que el peor caso es el
-comportamiento de M2.
+**Ship:** abrir un repo desconocido y contestar en minutos qué hace, por dónde entra la
+ejecución y qué toca un cambio.
 
----
-
-### M6 · Motor de refactors
-
-**Ship:** renombrar un símbolo en todo el proyecto con preview y undo atómico; extraer e
-inline de variables; mover archivos actualizando referencias.
-
-- **Modelo de edición único** (`WorkspaceEdit` propio): toda modificación del código se
-  expresa como un conjunto de ediciones de rango, se previsualiza, se aplica atómicamente y
-  se deshace de una ([ADR-0009](docs/adr/0009-motor-de-refactors.md)).
-- **Refactors sintácticos universales** (cualquier lenguaje con grammar + `locals.scm`):
-  rename dentro de scope, extract variable, inline variable, mover archivo.
-- **Refactors semánticos delegados** al LSP donde exista (`textDocument/rename`, code
-  actions), unificados bajo el mismo modelo de edición y el mismo preview.
-- **Chequeos de seguridad**: detección de conflictos y de shadowing; negarse antes que
-  romper. Un refactor que no puede garantizar corrección se ofrece marcado como inseguro,
-  con la lista de lo que no pudo verificar.
-
-**Aceptación**
-- [ ] Rename sobre > 100 sitios en > 20 archivos: preview, aplicar, deshacer — todo atómico.
-- [ ] Property test: el código refactorizado vuelve a parsear y su árbol es idéntico al
-      original salvo por el cambio buscado.
-- [ ] Ningún refactor se aplica sin preview.
-- [ ] Los refactors están expuestos por MCP: un agente puede pedir el preview de un rename
-      y leer el diff **sin aplicarlo**.
-
-**Riesgo:** refactorizar sin modelo semántico es peligroso. Mitigación: los refactors
-universales se limitan a los que un scope léxico sí garantiza; el resto exige LSP o se marca
-inseguro y muestra qué no verificó.
+**Aceptación:** jerarquía de llamadas a 3 niveles sobre repo real, con precisión declarada
+en cada arista · el grafo de dependencias de un repo de 1.000 archivos se navega sin
+volverse ilegible · las consultas de comprensión están en el motor, no en la UI (verificado
+por test, para que E4 las exponga gratis).
 
 ---
 
-### M7 · Producto
+### E4 · Superficie para agentes
 
-**Ship:** algo que otra persona puede instalar y usar.
+> **Hipótesis:** un agente resuelve tareas de comprensión de código **con menos tokens y
+> mejor precisión** usando minide que leyendo archivos.
+>
+> **Cómo sabemos que es falsa:** el benchmark no muestra mejora, o el agente usa mal las
+> herramientas (pide demasiado, o no las usa). Si falla, la apuesta de "índice como API
+> pública" se cae y minide vuelve a ser un IDE para humanos.
 
-- Empaquetado con `jlink` / `jpackage`: un binario por plataforma, sin JDK preinstalado.
-- Performance: presupuestos de la §6 medidos en CI, con regresiones que rompen el build.
-- UX de navegación: historial adelante/atrás, breadcrumbs, search everywhere pulido,
-  atajos de teclado.
-- Documentación: cómo agregar un lenguaje, cómo conectar un agente, formato del índice.
+**Qué construimos:** núcleo JSON-RPC 2.0 propio, servidor MCP sobre stdio, RPC local, CLI
+con salida JSON, y `docs/index-format.md` ([ADR-0006](docs/adr/0006-superficie-para-agentes.md)).
+El catálogo MCP incluye las consultas de E2 **y las de comprensión de E3**, que es donde
+está el ahorro grande de tokens: una jerarquía de llamadas en una llamada, contra veinte
+archivos leídos.
 
-**Aceptación**
-- [ ] Instalación limpia en Linux, macOS y Windows desde el artefacto publicado.
-- [ ] Presupuestos de performance verificados en CI.
-- [ ] Un tercero conecta Claude Code a minide siguiendo solo la documentación.
+**Ship:** Claude Code se conecta a minide y contesta "¿quién llama a `X`?" sin leer el repo.
+
+**Aceptación:** **benchmark reproducible** de tareas de comprensión, midiendo tokens y
+aciertos contra la línea de base de leer archivos · las cuatro superficies comparten el
+mismo motor sin lógica duplicada (verificado por test) · toda respuesta acotada, paginada y
+con su nivel de precisión.
 
 ---
 
-## 6. Presupuestos de performance
+### E5 · Anotaciones y recorridos
 
-Objetivos a validar con benchmarks en CI desde M2. Son **targets propuestos**, no medidas:
-el primer trabajo de M2 es confirmar que son realistas y ajustarlos con datos.
+> **Hipótesis:** se puede anclar notas a código que se mueve, **sin VCS**, con una tasa de
+> acierto lo bastante alta como para confiar en ellas.
+>
+> **Cómo sabemos que es falsa:** la tasa de re-anclaje correcto sobre el corpus de
+> transformaciones es baja, o los falsos anclajes (nota apuntando a otro lado) aparecen lo
+> suficiente como para desconfiar del sistema entero.
+
+**Qué construimos:** anotaciones con anclaje en cascada
+([ADR-0007](docs/adr/0007-anotaciones-locales.md)), estado "huérfana" de primera clase,
+búsqueda por tags, exposición vía MCP, y **code tours**: secuencias ordenadas de
+anotaciones que arman un recorrido explicado por el código ("cómo funciona el login", "por
+dónde entra un request"). Un tour es documentación que vive pegada al código y que un agente
+puede leer como contexto.
+
+**Ship:** anotar cualquier rango, ver las notas en el margen, armar recorridos, y que todo
+sobreviva a que el código se mueva.
+
+**Aceptación:** corpus de anotaciones × transformaciones (reformatear, mover, renombrar,
+insertar arriba, borrar) con **tasa de re-anclaje medida y publicada** · ninguna anotación
+se pierde ni se re-ancla en silencio · tours exportables como texto legible.
+
+---
+
+### E6 · Semántica (LSP)
+
+> **Hipótesis:** integrar language servers mejora **significativamente** sobre la línea de
+> base sintáctica, y esa mejora justifica su costo operativo (arranque lento, memoria,
+> crashes, calidad despareja).
+>
+> **Cómo sabemos que es falsa:** la mejora medida contra E2 es marginal en la mayoría de los
+> lenguajes, o el costo operativo degrada la experiencia más de lo que la precisión la
+> mejora.
+
+**Qué construimos:** cliente LSP in-house sobre el mismo núcleo JSON-RPC de E4, ciclo de
+vida de servidores con aislamiento de crashes, y fusión con la capa sintáctica — el LSP
+**mejora** la respuesta, nunca es requisito.
+
+**Ship:** en los lenguajes con servidor, las respuestas suben de `syntactic` a `exact`.
+
+**Aceptación:** 3 servidores integrados (`jdtls`, `pyright`, `gopls`) · **comparación medida
+de precisión LSP vs. sintáctica** sobre el corpus de E2 · matar el servidor degrada a
+`syntactic` sin romper nada · el arranque no espera a ningún servidor.
+
+---
+
+### E7 · Refactors
+
+> **Hipótesis:** existe un conjunto **útil** de refactors que se pueden garantizar solo con
+> scopes léxicos, y por lo tanto funcionan en cualquier lenguaje con grammar.
+>
+> **Cómo sabemos que es falsa:** el conjunto garantizable resulta trivial (renombrar
+> variables locales y poco más), y todo lo que la gente realmente quiere necesita semántica.
+> Sería un resultado valioso: significa que los refactors son una feature de los lenguajes
+> con LSP, no una universal.
+
+**Qué construimos:** modelo de edición único (`WorkspaceEdit` con preview, aplicación
+atómica y undo), refactors universales, delegación al LSP donde exista, y clasificación por
+garantía ([ADR-0009](docs/adr/0009-motor-de-refactors.md)).
+
+**Ship:** renombrar en todo el proyecto con preview y undo atómico; extract/inline de
+variables; mover archivos actualizando referencias.
+
+**Aceptación:** rename sobre >100 sitios en >20 archivos, atómico y reversible · property
+test: el código refactorizado reparsea y su árbol es idéntico salvo por el cambio buscado ·
+ningún refactor sin preview · `preview_refactor` expuesto por MCP (previsualizar sí, aplicar
+todavía no).
+
+---
+
+### E8 · Editor serio
+
+> **Hipótesis:** se puede escribir en Swing un componente de edición de código que se sienta
+> moderno y sostenga archivos grandes sin dependencias externas.
+>
+> **Cómo sabemos que es falsa:** el rendimiento de renderizado o la calidad tipográfica no
+> llegan, y hay que revisar [ADR-0010](docs/adr/0010-ui-swing.md).
+
+**Qué construimos:** componente de editor propio (renderizado por viewport, modelo de
+documento alimentado por el parseo incremental, selección múltiple, undo, margen de
+anotaciones), UX de navegación (historial, breadcrumbs, atajos), empaquetado con
+`jlink`/`jpackage`, y los presupuestos de performance verificados en CI.
+
+**Ship:** algo que otra persona instala y usa como editor.
+
+**Aceptación:** instalación limpia en Linux, macOS y Windows · presupuestos verificados en
+CI con regresiones que rompen el build · un tercero conecta Claude Code siguiendo solo la
+documentación.
+
+---
+
+## 7. Decisiones abiertas
+
+Deliberadamente sin resolver. Cada una se cierra con datos o con un ADR, no con intuición.
+
+| Decisión | Cuándo se resuelve | Qué la resuelve |
+|---|---|---|
+| **¿UI o agentes primero?** E4 se puede adelantar a inmediatamente después de E2, con poco costo: ambos consumen el mismo motor. | Al cerrar E2 | Si E2 sale bien, adelantar E4 da feedback real más rápido y evita construir UI que después se tira. |
+| **¿Cuándo se construye el editor de verdad?** E8 es el lugar por defecto, pero si minide se vuelve el editor diario antes, se adelanta. | Cuando duela editar en otro lado | Uso propio. |
+| **¿Un agente puede *aplicar* refactors, o solo previsualizarlos?** | Después de E7 | ADR propio. Hoy: solo preview. |
+| **¿`names.idx` con trigramas o arreglo ordenado?** | E2 | Benchmark. |
+| **¿Exportar el índice a SCIP para interoperar?** | E4 | Si aparece un consumidor real. |
+| **¿Los docs van en español o en inglés?** | Antes de hacer público el repo | Si el proyecto busca contribuciones externas, inglés. |
+
+---
+
+## 8. Presupuestos de performance
+
+Objetivos a validar con benchmarks en CI desde E2. Son **targets propuestos**, no medidas:
+el primer trabajo de E2 es confirmar que son realistas y ajustarlos con datos.
 
 | Métrica | Presupuesto |
 |---|---|
@@ -323,41 +389,44 @@ el primer trabajo de M2 es confirmar que son realistas y ajustarlos con datos.
 
 ---
 
-## 7. Riesgos del proyecto
+## 9. Riesgos
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| La navegación sintáctica es demasiado imprecisa para ser útil | Alto | La escalera de precisión la hace explícita; M5 la corrige donde hay LSP. Se mide en M2 contra corpus real. |
-| El binding nativo (tree-sitter × 3 plataformas) se vuelve un pantano | Alto | Se resuelve en M1, no al final. Fallback textual si la grammar no carga. |
-| "Todo in-house" nos hace escribir infra en vez de producto | Medio | El alcance in-house está acotado en [ADR-0002](docs/adr/0002-java-lts-sin-frameworks.md): JSON, JSON-RPC, índice, FFM binding. Nada más. |
-| El re-anclaje de anotaciones no es lo bastante bueno | Medio | Se mide en M4; "huérfana" es un estado válido y visible. |
-| Alcance derramado hacia "otro IDE más" | Medio | La tabla de no-goals de la §3 es vinculante. Cambiarla es una decisión, con ADR. |
-| Un solo desarrollador, alcance grande | Alto | Hitos que entregan valor por separado: si el proyecto se detiene en M3, lo construido sigue sirviendo. |
+| La navegación sintáctica es demasiado imprecisa | Alto | Es la hipótesis de E2 y se mide antes de construir encima. La escalera de precisión la hace explícita; E6 la corrige donde hay LSP. |
+| El binding nativo (tree-sitter × 4 plataformas) se vuelve un pantano | Alto | Se resuelve en E1, no al final. Fallback textual si la grammar no carga. |
+| "Todo in-house" nos hace escribir infra en vez de producto | Medio | Alcance acotado en [ADR-0002](docs/adr/0002-java-lts-sin-frameworks.md). Es la hipótesis de E0. |
+| Los grafos de comprensión son ruido a escala real | Medio | Hipótesis de E3, medida sobre repos reales antes de invertir en UI. |
+| El re-anclaje de anotaciones no alcanza | Medio | Hipótesis de E5. "Huérfana" es un estado válido y visible. |
+| Alcance derramado hacia "otro IDE más" | Medio | La tabla de no-goals es vinculante. Cambiarla es una decisión, con ADR. |
+| Un solo desarrollador, alcance grande | Alto | Experimentos independientes: si el proyecto se detiene en E4, lo construido sigue sirviendo. |
 
 ---
 
-## 8. Cómo trabajamos
+## 10. Cómo trabajamos
 
 - **TDD**: todo cambio de comportamiento entra por un test que falla primero.
 - **Tidy First**: la limpieza estructural va en commits separados de los de comportamiento.
 - **Conventional commits**, chicos y semánticos.
 - **Branch → PR → CI verde → merge.** Nunca directo a `main`.
+- **Las tareas viven como issues de GitHub**, agrupadas por experimento. El detalle
+  ejecutable de cada experimento está en [`docs/milestones/`](docs/milestones/README.md).
 - **Las decisiones se registran.** Si una decisión de arquitectura se discute más de una
-  vez, es un ADR. Ver [`docs/adr/README.md`](docs/adr/README.md).
+  vez, es un ADR.
 
 ---
 
-## 9. Estado actual
+## 11. Estado actual
 
-Repo vacío: `README.md`, licencia GPL-3.0, `.gitignore` de Java. Sin código, sin toolchain
-instalado.
+Repo sin código: `README.md`, licencia GPL-3.0, `.gitignore` de Java. Sin toolchain
+instalado en la máquina de desarrollo.
 
-**Próximo paso concreto:** M0 — instalar JDK 25 LTS + Maven, crear el esqueleto
-multi-módulo con CI, y llegar a `minide open <dir>` mostrando un árbol de archivos.
+**Próximo paso concreto:** E0 — instalar JDK 25 LTS + Maven y llegar a `minide open <dir>`.
+Las tareas están desglosadas en [`docs/milestones/e0-esqueleto.md`](docs/milestones/e0-esqueleto.md).
 
 ---
 
-## 10. Índice de ADRs
+## 12. Índice de ADRs
 
 | # | Decisión |
 |---|---|
